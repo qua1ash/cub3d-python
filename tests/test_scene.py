@@ -85,6 +85,18 @@ NO north.png
         with self.assertRaisesRegex(SceneFormatError, "не замкнута"):
             parse_scene(self.write_scene(map_text=map_text))
 
+    def test_accepts_rows_of_different_lengths(self) -> None:
+        map_text = "111111\n100001\n10N011\n11111\n111111\n"
+        scene = parse_scene(self.write_scene(map_text=map_text))
+        self.assertEqual(scene.width, 6)
+        self.assertEqual(len(scene.grid[-1]), 6)
+        self.assertEqual(scene.grid[-1][-1], " ")
+
+    def test_rejects_empty_line_inside_map(self) -> None:
+        map_text = "11111\n10001\n\n10N01\n10001\n11111\n"
+        with self.assertRaisesRegex(SceneFormatError, "пустая строка внутри карты"):
+            parse_scene(self.write_scene(map_text=map_text))
+
     def test_rejects_unknown_map_symbol(self) -> None:
         map_text = "11111\n10001\n10N21\n10001\n11111\n"
         with self.assertRaisesRegex(SceneFormatError, "недопустимый символ"):
