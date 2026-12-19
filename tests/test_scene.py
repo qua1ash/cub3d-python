@@ -1,0 +1,100 @@
+"""Проверки парсера .cub без запуска окна игры."""
+
+from pathlib import Path
+import tempfile
+import unittest
+
+from cub3d.scene import SceneFormatError, parse_scene
+
+
+HEADER = """NO north.png
+SO south.png
+WE west.png
+EA east.png
+F 60, 70, 80
+C 150, 190, 230
+"""
+VALID_MAP = """11111
+10001
+10N01
+10001
+11111
+"""
+
+
+class SceneParserTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.folder = Path(self.temp_dir.name)
+        for side in ("north", "south", "west", "east"):
+            (self.folder / f"{side}.png").write_bytes(b"test texture")
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def write_scene(self, map_text: str = VALID_MAP, header: str = HEADER) -> Path:
+        scene_path = self.folder / "scene.cub"
+        scene_path.write_text(header + "\n" + map_text, encoding="utf-8")
+        return scene_path
+
+    def test_reads_colors_and_player_start(self) -> None:
+        scene = parse_scene(self.write_scene())
+        self.assertEqual(scene.floor_color, (60, 70, 80))
+        self.assertEqual(scene.ceiling_color, (150, 190, 230))
+        self.assertEqual((scene.player_x, scene.player_y), (2.5, 2.5))
+        self.assertEqual(scene.direction, "N")
+
+    def test_reads_four_texture_paths(self) -> None:
+        scene = parse_scene(self.write_scene())
+        self.assertEqual(set(scene.textures), {"NO", "SO", "WE", "EA"})
+        self.assertTrue(all(texture.is_file() for texture in scene.textures.values()))
+
+    def test_accepts_elements_in_another_order(self) -> None:
+        header = """C 150,190,230
+F 60,70,80
+EA east.png
+WE west.png
+SO south.png
+NO north.png
+"""
+        scene = parse_scene(self.write_scene(header=header))
+        self.assertEqual(scene.direction, "N")
+
+    def test_rejects_duplicate_element(self) -> None:
+        header = HEADER + "F 1,2,3\n"
+        with self.assertRaisesRegex(SceneFormatError, "повторно"):
+            parse_scene(self.write_scene(header=header))
+
+    def test_rejects_color_outside_rgb_range(self) -> None:
+        header = HEADER.replace("F 60, 70, 80", "F 256, 70, 80")
+        with self.assertRaisesRegex(SceneFormatError, "от 0 до 255"):
+            parse_scene(self.write_scene(header=header))
+
+    def test_rejects_missing_player(self) -> None:
+        map_text = "11111\n10001\n10001\n10001\n11111\n"
+        with self.assertRaisesRegex(SceneFormatError, "ровно один раз"):
+            parse_scene(self.write_scene(map_text=map_text))
+
+    def test_rejects_two_players(self) -> None:
+        map_text = "11111\n1N001\n10S01\n10001\n11111\n"
+        with self.assertRaisesRegex(SceneFormatError, "ровно один раз"):
+            parse_scene(self.write_scene(map_text=map_text))
+
+    def test_rejects_open_map(self) -> None:
+        map_text = "11111\n10001\n10N 1\n10001\n11111\n"
+        with self.assertRaisesRegex(SceneFormatError, "не замкнута"):
+            parse_scene(self.write_scene(map_text=map_text))
+
+    def test_rejects_unknown_map_symbol(self) -> None:
+        map_text = "11111\n10001\n10N21\n10001\n11111\n"
+        with self.assertRaisesRegex(SceneFormatError, "недопустимый символ"):
+            parse_scene(self.write_scene(map_text=map_text))
+
+    def test_rejects_missing_texture(self) -> None:
+        (self.folder / "north.png").unlink()
+        with self.assertRaisesRegex(SceneFormatError, "текстура NO не найдена"):
+            parse_scene(self.write_scene())
+
+
+if __name__ == "__main__":
+    unittest.main()
