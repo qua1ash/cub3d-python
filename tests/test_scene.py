@@ -7,6 +7,8 @@ import unittest
 from cub3d.scene import SceneFormatError, parse_scene
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
 HEADER = """NO north.png
 SO south.png
 WE west.png
@@ -89,8 +91,8 @@ NO north.png
         map_text = "111111\n100001\n10N011\n11111\n111111\n"
         scene = parse_scene(self.write_scene(map_text=map_text))
         self.assertEqual(scene.width, 6)
-        self.assertEqual(len(scene.grid[-1]), 6)
-        self.assertEqual(scene.grid[-1][-1], " ")
+        self.assertEqual(len(scene.grid[-2]), 6)
+        self.assertEqual(scene.grid[-2][-1], " ")
 
     def test_rejects_empty_line_inside_map(self) -> None:
         map_text = "11111\n10001\n\n10N01\n10001\n11111\n"
@@ -106,6 +108,22 @@ NO north.png
         (self.folder / "north.png").unlink()
         with self.assertRaisesRegex(SceneFormatError, "текстура NO не найдена"):
             parse_scene(self.write_scene())
+
+    def test_bad_map_examples_report_their_error(self) -> None:
+        examples = {
+            "bad_color.cub": "от 0 до 255",
+            "empty_line.cub": "пустая строка внутри карты",
+            "invalid_symbol.cub": "недопустимый символ",
+            "missing_player.cub": "ровно один раз",
+            "multiple_players.cub": "ровно один раз",
+            "open_edge.cub": "не замкнута",
+            "open_space.cub": "не замкнута",
+        }
+        for filename, message in examples.items():
+            with self.subTest(filename=filename), self.assertRaisesRegex(
+                SceneFormatError, message
+            ):
+                parse_scene(ROOT / "maps" / "bad" / filename)
 
 
 if __name__ == "__main__":
