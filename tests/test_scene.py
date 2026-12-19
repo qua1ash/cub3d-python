@@ -112,8 +112,12 @@ NO north.png
     def test_bad_map_examples_report_their_error(self) -> None:
         examples = {
             "bad_color.cub": "от 0 до 255",
+            "bad_color_text.cub": "неверный цвет",
+            "duplicate_element.cub": "указан повторно",
             "empty_line.cub": "пустая строка внутри карты",
             "invalid_symbol.cub": "недопустимый символ",
+            "map_before_elements.cub": "перед картой не заданы элементы",
+            "missing_ceiling.cub": "перед картой не заданы элементы",
             "missing_player.cub": "ровно один раз",
             "multiple_players.cub": "ровно один раз",
             "open_diagonal.cub": "не замкнута",
