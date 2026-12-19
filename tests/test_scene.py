@@ -116,6 +116,7 @@ NO north.png
             "invalid_symbol.cub": "недопустимый символ",
             "missing_player.cub": "ровно один раз",
             "multiple_players.cub": "ровно один раз",
+            "open_diagonal.cub": "не замкнута",
             "open_edge.cub": "не замкнута",
             "open_space.cub": "не замкнута",
         }
