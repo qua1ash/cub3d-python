@@ -47,14 +47,20 @@ def run_game(scene: Scene) -> None:
         clock = pygame.time.Clock()
         running = True
         while running:
+            dt = min(clock.tick(60) / 1000.0, 0.1)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT or (
                     event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
                 ):
                     running = False
+            keys = pygame.key.get_pressed()
+            forward = float(keys[pygame.K_w]) - float(keys[pygame.K_s])
+            sideways = float(keys[pygame.K_d]) - float(keys[pygame.K_a])
+            player.move(scene, forward, sideways, 3.0 * dt)
+            turn = float(keys[pygame.K_RIGHT]) - float(keys[pygame.K_LEFT])
+            player.rotate(turn * 2.0 * dt)
             render_frame(screen, scene, player)
             pygame.display.flip()
-            clock.tick(60)
     except pygame.error as exc:
         raise CubError(str(exc)) from exc
     finally:

@@ -55,6 +55,20 @@ class RaycastTests(unittest.TestCase):
         self.assertAlmostEqual(self.player.dir_x, 1.0)
         self.assertAlmostEqual(self.player.dir_y, 0.0)
 
+    def test_move_distance_scales_with_frame_time(self) -> None:
+        self.player.move(self.scene, 1.0, 0.0, 0.3)
+        self.assertAlmostEqual(self.player.y, 2.2)
+
+    def test_wall_blocks_movement(self) -> None:
+        self.player.move(self.scene, 1.0, 0.0, 3.0)
+        self.assertAlmostEqual(self.player.y, 2.5)
+
+    def test_player_slides_along_wall(self) -> None:
+        self.player.x = 3.5
+        self.player.move(self.scene, 1.0, 1.0, 0.8)
+        self.assertAlmostEqual(self.player.x, 3.5)
+        self.assertAlmostEqual(self.player.y, 1.7)
+
     def test_cardinal_rays_find_each_wall_side(self) -> None:
         rays = (
             (0.0, -1.0, "NO", 1),
