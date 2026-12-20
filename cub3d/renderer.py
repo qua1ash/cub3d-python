@@ -1,7 +1,8 @@
+from pathlib import Path
 from typing import Any
 
 from cub3d.player import Player
-from cub3d.raycast import camera_x, cast_ray, ray_direction
+from cub3d.raycast import camera_x, cast_ray, ray_direction, texture_x
 from cub3d.scene import CubError, Scene
 
 
@@ -20,7 +21,40 @@ def wall_color(side: int) -> tuple[int, int, int]:
     raise ValueError(f"неизвестная сторона стены: {side}")
 
 
-def render_frame(screen: Any, scene: Scene, player: Player) -> None:
+def texture_rows(
+    screen_height: int,
+    line_height: int,
+    top: int,
+    bottom: int,
+    texture_height: int = 64,
+) -> tuple[int, int]:
+    wall_top = (screen_height - line_height) // 2
+    source_top = int(max(0, top - wall_top) * texture_height / line_height)
+    source_bottom = min(
+        texture_height,
+        source_top + max(1, int((bottom - top) * texture_height / line_height)),
+    )
+    return source_top, source_bottom
+
+
+def load_textures(scene: Scene) -> dict[str, list[Any]]:
+    import pygame
+
+    textures: dict[str, list[Any]] = {}
+    for side, path in scene.textures.items():
+        image = pygame.image.load(str(Path(path))).convert()
+        if image.get_size() != (64, 64):
+            image = pygame.transform.scale(image, (64, 64))
+        textures[side] = [image.subsurface((x, 0, 1, 64)).copy() for x in range(64)]
+    return textures
+
+
+def render_frame(
+    screen: Any,
+    scene: Scene,
+    player: Player,
+    textures: dict[str, list[Any]],
+) -> None:
     import pygame
 
     width, height = screen.get_size()
@@ -29,8 +63,16 @@ def render_frame(screen: Any, scene: Scene, player: Player) -> None:
     for x in range(width):
         ray_x, ray_y = ray_direction(player, camera_x(x, width))
         hit = cast_ray(scene, player, ray_x, ray_y)
+        line_height = max(1, int(height / hit.distance))
         top, bottom = wall_span(height, hit.distance)
-        pygame.draw.line(screen, wall_color(hit.side), (x, top), (x, bottom - 1))
+        visible_height = bottom - top
+        source_top, source_bottom = texture_rows(
+            height, line_height, top, bottom, textures[hit.texture][0].get_height()
+        )
+        column = textures[hit.texture][texture_x(hit)]
+        source = column.subsurface((0, source_top, 1, max(1, source_bottom - source_top)))
+        scaled = pygame.transform.scale(source, (1, visible_height))
+        screen.blit(scaled, (x, top))
 
 
 def run_game(scene: Scene) -> None:
@@ -44,6 +86,7 @@ def run_game(scene: Scene) -> None:
         screen = pygame.display.set_mode((960, 600))
         pygame.display.set_caption("cub3D на Python")
         player = Player.from_scene(scene)
+        textures = load_textures(scene)
         clock = pygame.time.Clock()
         running = True
         while running:
@@ -59,7 +102,7 @@ def run_game(scene: Scene) -> None:
             player.move(scene, forward, sideways, 3.0 * dt)
             turn = float(keys[pygame.K_RIGHT]) - float(keys[pygame.K_LEFT])
             player.rotate(turn * 2.0 * dt)
-            render_frame(screen, scene, player)
+            render_frame(screen, scene, player, textures)
             pygame.display.flip()
     except pygame.error as exc:
         raise CubError(str(exc)) from exc
