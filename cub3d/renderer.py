@@ -76,6 +76,64 @@ def render_frame(
         screen.blit(scaled, (x, top))
 
 
+def minimap_cell_size(map_width: int, map_height: int) -> int:
+    if map_width < 1 or map_height < 1:
+        raise ValueError("размер карты должен быть положительным")
+    return max(2, min(14, 220 // map_width, 180 // map_height))
+
+
+def draw_minimap(screen: Any, scene: Scene, player: Player) -> None:
+    import pygame
+
+    screen_width, _ = screen.get_size()
+    cell_size = minimap_cell_size(scene.width, scene.height)
+    map_width = scene.width * cell_size
+    map_height = scene.height * cell_size
+    padding = 8
+    left = screen_width - map_width - padding * 2 - 12
+    top = 12
+    map_left = left + padding
+    map_top = top + padding
+    panel = pygame.Rect(left, top, map_width + padding * 2, map_height + padding * 2)
+    pygame.draw.rect(screen, (24, 24, 24), panel)
+    pygame.draw.rect(screen, (210, 210, 210), panel, 1)
+
+    for y, row in enumerate(scene.grid):
+        for x, cell in enumerate(row):
+            if cell == " ":
+                continue
+            color = (90, 90, 90) if cell == "1" else (185, 185, 185)
+            rect = pygame.Rect(
+                map_left + x * cell_size,
+                map_top + y * cell_size,
+                cell_size,
+                cell_size,
+            )
+            pygame.draw.rect(screen, color, rect)
+
+    player_pos = (map_left + int(player.x * cell_size), map_top + int(player.y * cell_size))
+    for camera in (-1.0, 1.0):
+        ray_x, ray_y = ray_direction(player, camera)
+        hit = cast_ray(scene, player, ray_x, ray_y)
+        endpoint = (
+            map_left + int((player.x + ray_x * hit.distance) * cell_size),
+            map_top + int((player.y + ray_y * hit.distance) * cell_size),
+        )
+        pygame.draw.line(screen, (240, 210, 80), player_pos, endpoint, 1)
+
+    pygame.draw.line(
+        screen,
+        (230, 70, 70),
+        player_pos,
+        (
+            player_pos[0] + int(player.dir_x * cell_size * 0.6),
+            player_pos[1] + int(player.dir_y * cell_size * 0.6),
+        ),
+        2,
+    )
+    pygame.draw.circle(screen, (230, 70, 70), player_pos, max(2, cell_size // 4))
+
+
 def run_game(scene: Scene) -> None:
     try:
         import pygame
@@ -90,6 +148,7 @@ def run_game(scene: Scene) -> None:
         textures = load_textures(scene)
         clock = pygame.time.Clock()
         running = True
+        show_minimap = True
         last_title_update = time.perf_counter()
         while running:
             dt = min(clock.tick(60) / 1000.0, 0.1)
@@ -98,6 +157,8 @@ def run_game(scene: Scene) -> None:
                     event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
                 ):
                     running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+                    show_minimap = not show_minimap
             keys = pygame.key.get_pressed()
             forward = float(keys[pygame.K_w]) - float(keys[pygame.K_s])
             sideways = float(keys[pygame.K_d]) - float(keys[pygame.K_a])
@@ -106,6 +167,8 @@ def run_game(scene: Scene) -> None:
             player.rotate(turn * 2.0 * dt)
             render_start = time.perf_counter()
             render_frame(screen, scene, player, textures)
+            if show_minimap:
+                draw_minimap(screen, scene, player)
             render_ms = (time.perf_counter() - render_start) * 1000.0
             pygame.display.flip()
             now = time.perf_counter()

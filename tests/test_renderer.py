@@ -1,6 +1,6 @@
 import unittest
 
-from cub3d.renderer import texture_rows, wall_color, wall_span
+from cub3d.renderer import minimap_cell_size, texture_rows, wall_color, wall_span
 
 
 class RendererMathTests(unittest.TestCase):
@@ -18,6 +18,10 @@ class RendererMathTests(unittest.TestCase):
     def test_texture_rows_are_cropped_for_a_close_wall(self) -> None:
         self.assertEqual(texture_rows(600, 1200, 0, 600), (16, 48))
         self.assertEqual(texture_rows(600, 600, 0, 600), (0, 64))
+
+    def test_minimap_scale_fits_map_in_corner(self) -> None:
+        self.assertEqual(minimap_cell_size(15, 15), 12)
+        self.assertEqual(minimap_cell_size(100, 10), 2)
 
 
 if __name__ == "__main__":
