@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +90,7 @@ def run_game(scene: Scene) -> None:
         textures = load_textures(scene)
         clock = pygame.time.Clock()
         running = True
+        last_title_update = time.perf_counter()
         while running:
             dt = min(clock.tick(60) / 1000.0, 0.1)
             for event in pygame.event.get():
@@ -102,8 +104,16 @@ def run_game(scene: Scene) -> None:
             player.move(scene, forward, sideways, 3.0 * dt)
             turn = float(keys[pygame.K_RIGHT]) - float(keys[pygame.K_LEFT])
             player.rotate(turn * 2.0 * dt)
+            render_start = time.perf_counter()
             render_frame(screen, scene, player, textures)
+            render_ms = (time.perf_counter() - render_start) * 1000.0
             pygame.display.flip()
+            now = time.perf_counter()
+            if now - last_title_update >= 1.0:
+                pygame.display.set_caption(
+                    f"cub3D на Python — {clock.get_fps():.0f} FPS, рендер {render_ms:.1f} мс"
+                )
+                last_title_update = now
     except pygame.error as exc:
         raise CubError(str(exc)) from exc
     finally:
