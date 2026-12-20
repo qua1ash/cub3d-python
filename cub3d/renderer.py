@@ -6,6 +6,8 @@ from cub3d.player import Player
 from cub3d.raycast import camera_x, cast_ray, ray_direction, texture_x
 from cub3d.scene import CubError, Scene
 
+MOUSE_SENSITIVITY = 0.003
+
 
 def wall_span(screen_height: int, distance: float) -> tuple[int, int]:
     line_height = max(1, int(screen_height / max(distance, 0.0001)))
@@ -82,6 +84,10 @@ def minimap_cell_size(map_width: int, map_height: int) -> int:
     return max(2, min(14, 220 // map_width, 180 // map_height))
 
 
+def mouse_turn(mouse_delta_x: int) -> float:
+    return mouse_delta_x * MOUSE_SENSITIVITY
+
+
 def draw_minimap(screen: Any, scene: Scene, player: Player) -> None:
     import pygame
 
@@ -140,9 +146,13 @@ def run_game(scene: Scene) -> None:
     except ImportError as exc:
         raise CubError("Установите зависимости командой: python -m pip install -r requirements.txt") from exc
 
+    mouse_grabbed = False
     try:
         pygame.init()
         screen = pygame.display.set_mode((960, 600))
+        pygame.event.set_grab(True)
+        pygame.mouse.set_visible(False)
+        mouse_grabbed = True
         pygame.display.set_caption("cub3D на Python")
         player = Player.from_scene(scene)
         textures = load_textures(scene)
@@ -164,7 +174,8 @@ def run_game(scene: Scene) -> None:
             sideways = float(keys[pygame.K_d]) - float(keys[pygame.K_a])
             player.move(scene, forward, sideways, 3.0 * dt)
             turn = float(keys[pygame.K_RIGHT]) - float(keys[pygame.K_LEFT])
-            player.rotate(turn * 2.0 * dt)
+            mouse_delta_x, _ = pygame.mouse.get_rel()
+            player.rotate(turn * 2.0 * dt + mouse_turn(mouse_delta_x))
             render_start = time.perf_counter()
             render_frame(screen, scene, player, textures)
             if show_minimap:
@@ -180,4 +191,7 @@ def run_game(scene: Scene) -> None:
     except pygame.error as exc:
         raise CubError(str(exc)) from exc
     finally:
+        if mouse_grabbed:
+            pygame.event.set_grab(False)
+            pygame.mouse.set_visible(True)
         pygame.quit()
