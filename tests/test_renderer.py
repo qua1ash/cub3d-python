@@ -1,6 +1,6 @@
 import unittest
 
-from cub3d.renderer import minimap_cell_size, texture_rows, wall_color, wall_span
+from cub3d.renderer import minimap_cell_size, mouse_turn, texture_rows, wall_color, wall_span
 
 
 class RendererMathTests(unittest.TestCase):
@@ -22,6 +22,10 @@ class RendererMathTests(unittest.TestCase):
     def test_minimap_scale_fits_map_in_corner(self) -> None:
         self.assertEqual(minimap_cell_size(15, 15), 12)
         self.assertEqual(minimap_cell_size(100, 10), 2)
+
+    def test_mouse_delta_rotates_both_directions(self) -> None:
+        self.assertAlmostEqual(mouse_turn(10), 0.03)
+        self.assertAlmostEqual(mouse_turn(-10), -0.03)
 
 
 if __name__ == "__main__":
