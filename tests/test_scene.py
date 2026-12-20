@@ -62,6 +62,21 @@ NO north.png
         scene = parse_scene(self.write_scene(header=header))
         self.assertEqual(scene.direction, "N")
 
+    def test_accepts_all_four_player_directions(self) -> None:
+        for direction in "NSEW":
+            map_text = f"11111\n10001\n10{direction}01\n10001\n11111\n"
+            with self.subTest(direction=direction):
+                scene = parse_scene(self.write_scene(map_text=map_text))
+                self.assertEqual(scene.direction, direction)
+
+    def test_scene_reports_walls_floor_and_outside_as_expected(self) -> None:
+        scene = parse_scene(self.write_scene())
+        self.assertTrue(scene.is_wall(0, 0))
+        self.assertFalse(scene.is_wall(1, 1))
+        self.assertFalse(scene.is_wall(2, 2))
+        self.assertTrue(scene.is_wall(-1, 2))
+        self.assertTrue(scene.is_wall(scene.width, 2))
+
     def test_rejects_duplicate_element(self) -> None:
         header = HEADER + "F 1,2,3\n"
         with self.assertRaisesRegex(SceneFormatError, "повторно"):
